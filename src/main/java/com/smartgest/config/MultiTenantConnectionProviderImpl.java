@@ -57,10 +57,26 @@ public class MultiTenantConnectionProviderImpl implements MultiTenantConnectionP
     }
 
     private DataSource getDataSource(String jndiName) {
-        try {
-            return (DataSource) new InitialContext().lookup(jndiName);
-        } catch (NamingException ex) {
-            throw new HibernateException("Não foi possível resolver o DataSource: " + jndiName, ex);
+        // The same DataSource can be published under different JNDI names
+        // depending on the container and the calling naming context:
+        //  - java:comp/env/jdbc/<name>  : Java EE standard (e.g. Tomcat web context)
+        //  - openejb:Resource/jdbc/<name> and java:openejb/Resource/jdbc/<name>
+        //    : global resource names used by TomEE/OpenEJB, resolvable from an
+        //      EJB invocation context where java:comp/env is not populated.
+        String resourceName = jndiName.substring(jndiName.indexOf("jdbc/")); // jdbc/<name>
+        String[] candidates = {
+            jndiName,
+            "openejb:Resource/" + resourceName,
+            "java:openejb/Resource/" + resourceName
+        };
+        NamingException lastError = null;
+        for (String candidate : candidates) {
+            try {
+                return (DataSource) new InitialContext().lookup(candidate);
+            } catch (NamingException ex) {
+                lastError = ex;
+            }
         }
+        throw new HibernateException("Não foi possível resolver o DataSource: " + jndiName, lastError);
     }
 }

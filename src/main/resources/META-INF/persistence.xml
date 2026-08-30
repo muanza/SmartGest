@@ -4,8 +4,12 @@
              xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/persistence http://xmlns.jcp.org/xml/ns/persistence/persistence_2_2.xsd"
              version="2.2">
 
-    <persistence-unit name="smartgestPU" transaction-type="RESOURCE_LOCAL">
+    <persistence-unit name="smartgestPU" transaction-type="JTA">
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+
+        <!-- @Stateless EJBs use container-managed (JTA) transactions, and
+             @PersistenceContext injection requires a JTA persistence unit. -->
+        <jta-data-source>jdbc/smartgest_master</jta-data-source>
 
         <class>com.smartgest.model.Empresa</class>
         <class>com.smartgest.model.Utilizador</class>
@@ -37,6 +41,12 @@
                       value="com.smartgest.config.MultiTenantIdentifierResolver" />
 
             <property name="hibernate.connection.pool_size" value="20" />
+
+            <!-- Create the EntityManagerFactory lazily, on first use from a
+                 request thread. Avoids a TomEE/Hibernate boot-time failure where
+                 Hibernate's CDI BeanManager integration runs on a thread without
+                 an initialized CDI context during application assembly. -->
+            <property name="tomee.jpa.factory.lazy" value="true" />
         </properties>
     </persistence-unit>
 </persistence>
