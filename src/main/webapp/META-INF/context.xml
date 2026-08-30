@@ -1,12 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Context>
+    <!-- Master datasource, referenced by the multi-tenant connection provider. -->
     <Resource name="jdbc/smartgest_master"
               auth="Container"
               type="javax.sql.DataSource"
               driverClassName="org.postgresql.Driver"
               url="jdbc:postgresql://localhost:5432/smartgest_master"
               username="smartgest"
-              credential="smartgest"
+              password="smartgest"
+              maxTotal="30"
+              maxIdle="10"
+              maxWaitMillis="10000" />
+
+    <!-- Default tenant ("master") datasource. When no company tenant is set,
+         TenantContext.getTenantOrDefault() returns "master", and the
+         connection provider looks up jdbc/master. It maps to the master DB. -->
+    <Resource name="jdbc/master"
+              auth="Container"
+              type="javax.sql.DataSource"
+              driverClassName="org.postgresql.Driver"
+              url="jdbc:postgresql://localhost:5432/smartgest_master"
+              username="smartgest"
+              password="smartgest"
               maxTotal="30"
               maxIdle="10"
               maxWaitMillis="10000" />
